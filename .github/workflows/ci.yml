@@ -135,15 +135,15 @@ jobs:
             echo "$1: ${actual}"
             test "${actual}" = "$2|$3"
           }
-          # DDEV is local, so environments without their own indicator get
-          # Local. isCi() is TRUE in CI, so settings.ci.php is included too.
-          check ENVIRONMENT= Local ci
+          # isCi() is TRUE in CI, so environments without their own indicator
+          # get CI, and settings.ci.php is included too.
+          check ENVIRONMENT= CI ci
           check ENVIRONMENT=prod Production prod,ci
           check ENVIRONMENT=test Staging test,ci
           check ENVIRONMENT=dev Development dev,ci
-          check ENVIRONMENT=ci Local ci
+          check ENVIRONMENT=ci CI ci
           # isTest() for a Playwright run adds settings.testing.php.
-          check PLAYWRIGHT_SETUP=1 Local ci,testing
+          check PLAYWRIGHT_SETUP=1 CI ci,testing
 
   lint-actions:
     name: Lint actions
