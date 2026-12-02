@@ -2,7 +2,8 @@ name: Release milestone
 
 # Gives a release-please PR the milestone named after its version, if one was
 # created for it, blocks the PR while the milestone has other open issues or PRs,
-# and closes the milestone when the PR is merged. A release without a milestone
+# and closes the milestone when the PR is merged. It also blocks the PR while an
+# open milestone has a version the release would skip. A release without a milestone
 # passes: creating one here would leave it stale when a later commit changes the
 # release-please PR's version. release-please doesn't do this
 # itself: milestone support was declined upstream in
@@ -38,6 +39,7 @@ jobs:
     permissions:
       issues: write # Find the milestone and list its open items.
       pull-requests: write # Set the PR's milestone.
+      contents: read # Read the last release from the base branch's manifest.
     steps:
       - name: Check the PR's milestone
         env:
@@ -46,12 +48,38 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           MILESTONE: ${{ github.event.pull_request.milestone.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
+          semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
           # release-please titles look like "chore(main): release 2.0.0".
           version="${PR_TITLE##* release }"
           # Anchored, so the version is safe to put in the jq filter below.
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+          if ! [[ "$version" =~ $semver ]]; then
             echo "::error::No release version found in the title: $PR_TITLE"
+            exit 1
+          fi
+          # Fail on open milestones this release would skip: after the base
+          # branch's last release and before this one, such as a planned 1.0.1
+          # when a feat: commit made this release 1.1.0. Milestones for other
+          # release branches fall outside that range.
+          last=$(gh api "repos/$REPO/contents/.release-please-manifest.json?ref=$BASE_REF" \
+            -H 'Accept: application/vnd.github.raw+json' --jq '.["."]')
+          if ! [[ "$last" =~ $semver ]]; then
+            echo "::error::No last release found in .release-please-manifest.json on $BASE_REF: $last"
+            exit 1
+          fi
+          # shortcut: sort -V puts 1.0.0 before 1.0.0-beta1, so milestones named
+          # after pre-releases may be misjudged; compare semver properly if we use them.
+          before() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }
+          titles=$(gh api --paginate "repos/$REPO/milestones?state=open&per_page=100" --jq '.[].title')
+          skipped=()
+          while read -r title; do
+            if [[ "${title#v}" =~ $semver ]] && before "$last" "${title#v}" && before "${title#v}" "$version"; then
+              skipped+=("$title")
+            fi
+          done <<< "$titles"
+          if [ "${#skipped[@]}" -gt 0 ]; then
+            echo "::error::Release $version skips milestone ${skipped[*]}: rename it to $version, or move its items and close it."
             exit 1
           fi
           if [ -z "$MILESTONE" ]; then
