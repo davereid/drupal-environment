@@ -1,8 +1,10 @@
 name: Release milestone
 
-# Gives a release-please PR the milestone named after its version, creating it
-# if needed, blocks the PR while the milestone has other open issues or PRs, and
-# closes the milestone when the PR is merged. release-please doesn't do this
+# Gives a release-please PR the milestone named after its version, if one was
+# created for it, blocks the PR while the milestone has other open issues or PRs,
+# and closes the milestone when the PR is merged. A release without a milestone
+# passes: creating one here would leave it stale when a later commit changes the
+# release-please PR's version. release-please doesn't do this
 # itself: milestone support was declined upstream in
 # https://github.com/googleapis/release-please/issues/1077.
 on:
@@ -34,7 +36,7 @@ jobs:
     if: ${{ startsWith(github.head_ref, 'release-please--') && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     permissions:
-      issues: write # Find or create the milestone and list its open items.
+      issues: write # Find the milestone and list its open items.
       pull-requests: write # Set the PR's milestone.
     steps:
       - name: Check the PR's milestone
@@ -53,14 +55,14 @@ jobs:
             exit 1
           fi
           if [ -z "$MILESTONE" ]; then
-            # Use a milestone created ahead of time, or create one. Titles are
-            # unique across open and closed milestones, so search both.
+            # Use a milestone created ahead of time. Titles are unique across
+            # open and closed milestones, so search both.
             found=$(gh api --paginate "repos/$REPO/milestones?state=all&per_page=100" \
               --jq ".[] | select(.title == \"$version\" or .title == \"v$version\") | .number")
             MILESTONE="${found%%$'\n'*}"
             if [ -z "$MILESTONE" ]; then
-              MILESTONE=$(gh api -X POST "repos/$REPO/milestones" -f title="$version" --jq .number)
-              echo "Created milestone $version."
+              echo "No milestone for $version, so nothing to check."
+              exit 0
             fi
             # Changes made with GITHUB_TOKEN don't start new runs, so check it here.
             gh api -X PATCH "repos/$REPO/issues/$PR_NUMBER" -F milestone="$MILESTONE" --silent
