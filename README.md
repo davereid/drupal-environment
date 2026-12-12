@@ -29,20 +29,6 @@ composer install
 npm install
 ```
 
-## Running Tests
-
-From the repository root:
-
-```shell
-composer run test   # PHPUnit
-composer run lint   # PHP_CodeSniffer and PHPStan
-npm run lint        # CSpell
-```
-
-[GrumPHP](https://github.com/phpro/grumphp) runs all of these before each commit.
-
-The tests expect to run outside a local environment such as DDEV: if `IS_DDEV_PROJECT` is set, clear it for the test run (`IS_DDEV_PROJECT= composer run test`).
-
 ## Basic Usage
 
 ### Getting an environment variable
@@ -177,3 +163,17 @@ web_environment:
 
 - https://github.com/symfony/dotenv
 - https://github.com/vlucas/phpdotenv
+
+## Running Tests
+
+From the repository root:
+
+```shell
+composer run test   # PHPUnit
+composer run lint   # PHP_CodeSniffer and PHPStan
+npm run lint        # CSpell
+```
+
+[GrumPHP](https://github.com/phpro/grumphp) runs all of these before each commit.
+
+The tests expect to run outside a local environment such as DDEV: if `IS_DDEV_PROJECT` is set, clear it for the test run (`IS_DDEV_PROJECT= composer run test`).
