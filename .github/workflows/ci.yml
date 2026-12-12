@@ -91,8 +91,8 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           # Without DDEV's settings.ddev.php, whose MySQL database would replace
-          # the SQLite one core's installer sets up.
-          ddev config --project-type="drupal${DRUPAL_VERSION}" --php-version="${PHP_VERSION}" --docroot=web --disable-settings-management
+          # the SQLite one core's installer sets up, or the db container.
+          ddev config --project-type="drupal${DRUPAL_VERSION}" --php-version="${PHP_VERSION}" --docroot=web --disable-settings-management --omit-containers=db
           ddev start
           ddev exec php --version
           ddev composer create-project --no-interaction "drupal/recommended-project:^${DRUPAL_VERSION}"
