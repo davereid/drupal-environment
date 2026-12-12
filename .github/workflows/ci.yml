@@ -25,7 +25,7 @@ jobs:
       id-token: write # Upload coverage to Qlty with OIDC instead of a stored token.
     strategy:
       matrix:
-        php: ['8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5', '8.6']
         os: ['ubuntu-latest']
       fail-fast: false
     steps:
