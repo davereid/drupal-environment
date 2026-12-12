@@ -59,11 +59,11 @@ jobs:
               --jq ".[] | select(.title == \"$version\" or .title == \"v$version\") | .number")
             MILESTONE="${found%%$'\n'*}"
             if [ -z "$MILESTONE" ]; then
-              MILESTONE=$(gh api -X POST "repos/$REPO/milestones" -f title="$version" --jq .number)
+              MILESTONE=$(gh api --method POST "repos/$REPO/milestones" --raw-field title="$version" --jq .number)
               echo "Created milestone $version."
             fi
             # Changes made with GITHUB_TOKEN don't start new runs, so check it here.
-            gh api -X PATCH "repos/$REPO/issues/$PR_NUMBER" -F milestone="$MILESTONE" --silent
+            gh api --method PATCH "repos/$REPO/issues/$PR_NUMBER" --field milestone="$MILESTONE" --silent
             echo "Added this PR to milestone $version."
           fi
           # Read the milestone now: the event's copy is stale after a re-run.
@@ -108,7 +108,7 @@ jobs:
             echo "::error::Not closing milestone $title: it has open items (${open//$'\n'/ }): $url"
             exit 1
           fi
-          gh api -X PATCH "repos/$REPO/milestones/$MILESTONE" -f state=closed \
+          gh api --method PATCH "repos/$REPO/milestones/$MILESTONE" --raw-field state=closed \
             --jq '"Closed milestone \(.title): \(.html_url)"'
 
   rerun:
@@ -129,17 +129,17 @@ jobs:
         run: |
           # shortcut: re-runs every open release PR's check, not only the one for
           # this item's milestone; fine while there are one per release branch.
-          branches=$(gh pr list -R "$REPO" --state open --json headRefName \
+          branches=$(gh pr list --repo "$REPO" --state open --json headRefName \
             --jq '.[].headRefName | select(startswith("release-please--"))')
           for branch in $branches; do
-            run=$(gh run list -R "$REPO" --workflow release-milestone.yml --event pull_request \
+            run=$(gh run list --repo "$REPO" --workflow release-milestone.yml --event pull_request \
               --branch "$branch" --limit 1 --json databaseId,status --jq '.[] | "\(.databaseId) \(.status)"')
             read -r id status <<< "$run"
             if [ -z "$id" ]; then
               echo "No milestone check found for $branch."
             elif [ "$status" != completed ]; then
               echo "The milestone check for $branch is still running."
-            elif out=$(gh run rerun "$id" -R "$REPO" 2>&1); then
+            elif out=$(gh run rerun "$id" --repo "$REPO" 2>&1); then
               echo "Re-ran the milestone check for $branch."
             elif [[ "$out" == *"already running"* ]]; then
               # One change can start several of these jobs, e.g. merging a PR
