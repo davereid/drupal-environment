@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrupalEnvironment\Tests;
 
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,6 +17,7 @@ final class EnforceDomainTest extends TestCase
     /**
      * Test that enforceDomain() does not redirect when the domain matches.
      */
+    #[DoesNotPerformAssertions]
     public function testEnforceDomainMatches(): void
     {
         $this->setVariables([
@@ -25,12 +27,12 @@ final class EnforceDomainTest extends TestCase
             ],
         ]);
         RedirectTestEnvironment::enforceDomain('example.com');
-        $this->expectNotToPerformAssertions();
     }
 
     /**
      * Test that enforceDomain() does not redirect CLI requests.
      */
+    #[DoesNotPerformAssertions]
     public function testEnforceDomainSkipsCliRequests(): void
     {
         RedirectTestEnvironment::$isCli = true;
@@ -41,7 +43,6 @@ final class EnforceDomainTest extends TestCase
             ],
         ]);
         RedirectTestEnvironment::enforceDomain('example.com');
-        $this->expectNotToPerformAssertions();
     }
 
     /**
