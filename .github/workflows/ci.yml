@@ -122,6 +122,28 @@ jobs:
           jq '.settings.drupal_environment' environment.json
           # Inside DDEV in CI, both are true (isCi() needs DDEV 1.25.6 or later).
           jq --exit-status '.settings.drupal_environment == {"isCi": true, "isLocal": true}' environment.json
+      - name: Check the indicator and settings files in each environment
+        run: |
+          # Each environment-specific settings file adds its name to a list, to show it was included.
+          for name in prod test dev ci testing; do
+            echo "<?php \$settings['drupal_environment_included'][] = '${name}';" > "web/sites/default/settings.${name}.php"
+          done
+          # A variable to set, the indicator name, and the settings files included, in order.
+          check() {
+            ddev exec --dir /var/www/html/web env "$1" php environment.php environment_indicator.indicator > environment.json
+            actual=$(jq --raw-output '[.config["environment_indicator.indicator"].name, (.settings.drupal_environment_included // [] | join(","))] | join("|")' environment.json)
+            echo "$1: ${actual}"
+            test "${actual}" = "$2|$3"
+          }
+          # DDEV is local, so environments without their own indicator get
+          # Local. isCi() is TRUE in CI, so settings.ci.php is included too.
+          check ENVIRONMENT= Local ci
+          check ENVIRONMENT=prod Production prod,ci
+          check ENVIRONMENT=test Staging test,ci
+          check ENVIRONMENT=dev Development dev,ci
+          check ENVIRONMENT=ci Local ci
+          # isTest() for a Playwright run adds settings.testing.php.
+          check PLAYWRIGHT_SETUP=1 Local ci,testing
 
   lint-actions:
     name: Lint actions
