@@ -3,3 +3,6 @@ parameters:
     paths:
         - src
         - tests
+    excludePaths:
+        # Runs inside a Drupal site in CI, where Drupal's classes exist.
+        - tests/drupal

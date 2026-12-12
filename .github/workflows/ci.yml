@@ -72,7 +72,7 @@ jobs:
       matrix:
         # The Drupal major version, for both DDEV's project type and Composer.
         # Changing it renames the job, so update the required checks too.
-        drupal: ['11']
+        drupal: ['11', '12']
     steps:
       - name: Setup DDEV
         uses: ddev/github-action-setup-ddev@fdf2f5c97943bae638f31df6df86f1defa6210c0 # v1.12.1
@@ -91,23 +91,25 @@ jobs:
         with:
           path: lib
           persist-credentials: false
-      - name: Require this library and Drush
+      - name: Require this library
         run: |
           ddev composer config repositories.drupal-environment '{"type": "path", "url": "lib"}'
-          ddev composer require --no-interaction 'davereid/drupal-environment:*@dev' drush/drush
-      - name: Install Drupal
-        run: ddev drush site:install --yes minimal
+          ddev composer require --no-interaction 'davereid/drupal-environment:*@dev'
+      # No Drush or site install: Drush doesn't support every Drupal version
+      # this tests, and loading settings.php needs no database.
       - name: Check the environment from settings.php
         run: |
-          chmod u+w web/sites/default web/sites/default/settings.php
-          cat >> web/sites/default/settings.php <<'EOF'
+          settings=web/sites/default/settings.php
+          test -e "$settings" || cp web/sites/default/default.settings.php "$settings"
+          chmod u+w web/sites/default "$settings"
+          cat >> "$settings" <<'EOF'
           $settings['drupal_environment'] = [
             'isCi' => \DrupalEnvironment\Environment::isCi(),
             'isLocal' => \DrupalEnvironment\Environment::isLocal(),
           ];
           EOF
-          # shellcheck disable=SC2016 # PHP code, not shell variables.
-          ddev drush php:eval '$s = \Drupal\Core\Site\Settings::get("drupal_environment"); var_export($s); if ($s !== ["isCi" => TRUE, "isLocal" => TRUE]) { throw new \RuntimeException("Expected isCi() and isLocal() to be TRUE inside DDEV in CI (needs DDEV 1.25.6 or later)."); }'
+          cp lib/tests/drupal/environment.php web/environment.php
+          ddev exec php web/environment.php
 
   lint-actions:
     name: Lint actions
