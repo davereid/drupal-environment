@@ -10,7 +10,9 @@ grumphp:
     composer: ~
     composer_normalize: ~
     phpcs: ~
-    phpstan: ~
+    phpstan:
+      # Matches excludePaths in phpstan.neon.dist.
+      ignore_patterns: ['tests/drupal/']
     phpunit: ~
     npm_script:
       script: "lint"
