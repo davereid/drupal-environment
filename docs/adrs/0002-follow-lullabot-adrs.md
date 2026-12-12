@@ -21,6 +21,7 @@ When one of this project's own ADRs covers the same thing as a Lullabot ADR, our
 ### Exceptions
 
 - [Use [ticket-id]--[short-description] in feature branch names](https://architecture.lullabot.com/adr/20220920-git-branch-naming/): branches are named `<type>/<description>`, matching the Conventional Commit PR titles that release-please reads, and pull requests link their issues instead.
+- [Use DDEV for local environments](https://architecture.lullabot.com/adr/20211207-ddev-locals/): this is a PHP library with no database or web server: its checks run with PHP and Composer on the host, and CI tests every supported PHP version. CI uses DDEV only to test the library inside a Drupal site.
 
 ## Consequences
 

@@ -48,6 +48,14 @@ jobs:
       - run: composer run test
       - run: npm ci
       - run: vendor/bin/grumphp run
+      # GrumPHP's fixers can change files without failing (fix_by_default).
+      - name: Check for uncommitted changes
+        run: |
+          # composer.json may only differ by the platform setting removed above.
+          git show HEAD:composer.json > "$RUNNER_TEMP/composer.json"
+          composer config --file="$RUNNER_TEMP/composer.json" --unset platform
+          diff --unified "$RUNNER_TEMP/composer.json" composer.json
+          git diff --exit-code -- . ':(exclude)composer.json'
       - name: Test & publish code coverage
         if: ${{ matrix.php == env.PHP_DEFAULT_VERSION && matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork }}
         uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
@@ -76,7 +84,7 @@ jobs:
         run: |
           ddev config --project-type="drupal${DRUPAL_VERSION}" --docroot=web
           ddev start
-          ddev composer create-project -n "drupal/recommended-project:^${DRUPAL_VERSION}"
+          ddev composer create-project --no-interaction "drupal/recommended-project:^${DRUPAL_VERSION}"
       # After create-project, which needs an empty directory, and inside the
       # DDEV project, which is the only directory DDEV mounts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,9 +94,9 @@ jobs:
       - name: Require this library and Drush
         run: |
           ddev composer config repositories.drupal-environment '{"type": "path", "url": "lib"}'
-          ddev composer require -n 'davereid/drupal-environment:*@dev' drush/drush
+          ddev composer require --no-interaction 'davereid/drupal-environment:*@dev' drush/drush
       - name: Install Drupal
-        run: ddev drush site:install -y minimal
+        run: ddev drush site:install --yes minimal
       - name: Check the environment from settings.php
         run: |
           chmod u+w web/sites/default web/sites/default/settings.php

@@ -12,6 +12,37 @@ This also standardizes some environment terminology between hosting providers so
 | Staging | `test` | `test` |
 | Development | `dev` | `dev` |
 
+## Getting Started
+
+Add the library to a Drupal site with Composer:
+
+```shell
+composer require davereid/drupal-environment
+```
+
+To work on the library itself, clone the repository and install its development tools:
+
+```shell
+git clone https://github.com/davereid/drupal-environment.git
+cd drupal-environment
+composer install
+npm install
+```
+
+## Running Tests
+
+From the repository root:
+
+```shell
+composer run test   # PHPUnit
+composer run lint   # PHP_CodeSniffer and PHPStan
+npm run lint        # CSpell
+```
+
+[GrumPHP](https://github.com/phpro/grumphp) runs all of these before each commit.
+
+The tests expect to run outside a local environment such as DDEV: if `IS_DDEV_PROJECT` is set, clear it for the test run (`IS_DDEV_PROJECT= composer run test`).
+
 ## Basic Usage
 
 ### Getting an environment variable
