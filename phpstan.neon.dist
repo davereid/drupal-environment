@@ -4,5 +4,6 @@ parameters:
         - src
         - tests
     excludePaths:
-        # Runs inside a Drupal site in CI, where Drupal's classes exist.
+        # These run inside a Drupal site in CI, where Drupal's classes and
+        # settings.php's variables exist.
         - tests/drupal

@@ -82,7 +82,9 @@ jobs:
         env:
           DRUPAL_VERSION: ${{ matrix.drupal }} # Through env rather than expanded in the script (zizmor template-injection).
         run: |
-          ddev config --project-type="drupal${DRUPAL_VERSION}" --docroot=web
+          # Without DDEV's settings.ddev.php, whose MySQL database would replace
+          # the SQLite one core's installer sets up.
+          ddev config --project-type="drupal${DRUPAL_VERSION}" --docroot=web --disable-settings-management
           ddev start
           ddev composer create-project --no-interaction "drupal/recommended-project:^${DRUPAL_VERSION}"
       # After create-project, which needs an empty directory, and inside the
@@ -95,21 +97,22 @@ jobs:
         run: |
           ddev composer config repositories.drupal-environment '{"type": "path", "url": "lib"}'
           ddev composer require --no-interaction 'davereid/drupal-environment:*@dev'
-      # No Drush or site install: Drush doesn't support every Drupal version
-      # this tests, and loading settings.php needs no database.
+      # Core's installer rather than Drush, which doesn't support every Drupal
+      # version this tests. It installs on SQLite, at a path relative to the
+      # Drupal root, so it and environment.php run from there.
+      - name: Install Drupal
+        run: ddev exec --dir /var/www/html/web php core/scripts/drupal install minimal
       - name: Check the environment from settings.php
         run: |
-          settings=web/sites/default/settings.php
-          test -e "$settings" || cp web/sites/default/default.settings.php "$settings"
-          chmod u+w web/sites/default "$settings"
-          cat >> "$settings" <<'EOF'
-          $settings['drupal_environment'] = [
-            'isCi' => \DrupalEnvironment\Environment::isCi(),
-            'isLocal' => \DrupalEnvironment\Environment::isLocal(),
-          ];
-          EOF
+          chmod u+w web/sites/default web/sites/default/settings.php
+          cp lib/tests/drupal/settings.append.php web/sites/default/
+          # shellcheck disable=SC2016 # PHP code, not shell variables.
+          echo 'include $app_root . "/" . $site_path . "/settings.append.php";' >> web/sites/default/settings.php
           cp lib/tests/drupal/environment.php web/environment.php
-          ddev exec php web/environment.php
+          ddev exec --dir /var/www/html/web php environment.php > environment.json
+          jq '.settings.drupal_environment' environment.json
+          # Inside DDEV in CI, both are true (isCi() needs DDEV 1.25.6 or later).
+          jq --exit-status '.settings.drupal_environment == {"isCi": true, "isLocal": true}' environment.json
 
   lint-actions:
     name: Lint actions
