@@ -319,6 +319,34 @@ class Environment
     }
 
     /**
+     * Get the path to this package's settings file for Drupal sites.
+     *
+     * The settings file:
+     * - Sets the Environment Indicator module's config from
+     *   getIndicatorConfig().
+     * - Includes these files from the site's directory (next to settings.php),
+     *   when they exist:
+     *   - settings.<environment>.php, using getEnvironment(), such as
+     *     settings.prod.php.
+     *   - settings.ci.php, when isCi() is TRUE.
+     * - Includes Lullabot/playwright-drupal's settings.playwright.php, when
+     *   isTest() is TRUE and the package is installed in test/playwright.
+     *
+     * Include it near the end of a site's settings.php, after any database
+     * settings:
+     * @code
+     * include \DrupalEnvironment\Environment::settingsFile();
+     * @endcode
+     *
+     * @return string
+     *   The absolute path to settings/settings.environment.php.
+     */
+    public static function settingsFile(): string
+    {
+        return dirname(__DIR__) . '/settings/settings.environment.php';
+    }
+
+    /**
      * Get the current host name.
      *
      * @return string

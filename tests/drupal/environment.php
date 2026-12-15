@@ -2,7 +2,8 @@
 
 /**
  * @file
- * Prints a Drupal site's settings, and the config objects named as arguments.
+ * Prints a Drupal site's settings, the config objects named as arguments, and
+ * its database.
  *
  * CI copies this into the Drupal root of an installed site and runs it with
  * PHP inside DDEV, from that root, then checks the JSON it prints. It boots
@@ -33,4 +34,7 @@ foreach (array_slice($argv, 1) as $name) {
 echo json_encode([
     'settings' => Settings::getAll(),
     'config' => $config_objects,
+    // The database the site booted from, such as the SQLite file that
+    // playwright-drupal's settings switch to.
+    'database' => \Drupal::database()->getConnectionOptions()['database'],
 ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;

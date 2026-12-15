@@ -93,11 +93,42 @@ Environment::getAvailableMemory();
 
 ### settings.php
 
+Include this package's [settings file](settings/settings.environment.php) near the end of your site's `settings.php`, after any database settings, including the `settings.ddev.php` include if your site has one:
+
+```php
+include \DrupalEnvironment\Environment::settingsFile();
+```
+
+It configures the [Environment Indicator](https://www.drupal.org/project/environment_indicator) module for the current environment. It also includes these settings files next to `settings.php`, in this order, when they exist:
+
+- `settings.<environment>.php` for the current environment, like `settings.prod.php` or `settings.dev.php`.
+- `settings.ci.php` when `Environment::isCi()` is `TRUE`.
+
+For PHPUnit and Playwright runs, when `Environment::isTest()` is `TRUE`, it includes [Playwright for Drupal](https://github.com/Lullabot/playwright-drupal)'s `settings.playwright.php` if the package is installed in `test/playwright`, as its installation docs suggest. Remove your own include of that file from `settings.php`, or keep it if you installed the package in another folder. Playwright for Drupal's settings switch the database to SQLite, which is why this include goes after your database settings.
+
+Playwright's test sites copy `settings.php` into their own site folder, so the files next to `settings.php` aren't found during tests. Put settings that tests need in `settings.php` itself:
+
 ```php
 use DrupalEnvironment\Environment;
 
-// Add configuration for the Environment Indicator module.
-$config['environment_indicator.indicator'] = Environment::getIndicatorConfig();
+if (Environment::isTest()) {
+  // Use the same hash salt in every test site, so things like contextual
+  // links keep working across them.
+  $settings['hash_salt'] = 'a-salt-only-used-in-automated-tests';
+
+  // Let tests schedule content in the past, so they don't have to wait.
+  $config['lightning_scheduler.settings']['allow_past_dates'] = TRUE;
+
+  // Test sites have their own folder, so name sites/default in paths to files
+  // next to settings.php.
+  $settings['container_yamls'][] = $app_root . '/sites/default/testing.services.yml';
+}
+```
+
+For other per-environment settings:
+
+```php
+use DrupalEnvironment\Environment;
 
 if (Environment::isProduction()) {
   // Set some production environment settings overrides.
@@ -108,21 +139,19 @@ elseif (Environment::isStaging()) {
 elseif (Environment::isDevelopment()) {
   // Set some development environment settings overrides.
 }
+elseif (Environment::isCi()) {
+  // Set some CI environment settings overrides.
+}
+elseif (Environment::isTest()) {
+  // Set some PHPUnit or Playwright test settings overrides.
+}
 elseif (Environment::isLocal()) {
-  // Set some development environment settings overrides.
+  // Set some local environment settings overrides.
 }
 
 // Redirect any internal platform domains to a preferred domain.
 if (Environment::isProduction()) {
   Environment::enforceDomain('www.example.com');
-}
-
-// Include a environment-specific settings file.
-if ($environment = Environment::getEnvironment()) {
-  $settings_file = 'settings.' . $environment . '.php';
-  if (is_file($settings_file)) {
-    require_once $settings_file;
-  }
 }
 ```
 

@@ -16,3 +16,6 @@ $settings['drupal_environment'] = [
     'isCi' => Environment::isCi(),
     'isLocal' => Environment::isLocal(),
 ];
+
+// As the README tells sites to.
+include Environment::settingsFile();
