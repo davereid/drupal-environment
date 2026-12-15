@@ -109,7 +109,10 @@ elseif (Environment::isDevelopment()) {
   // Set some development environment settings overrides.
 }
 elseif (Environment::isLocal()) {
-  // Set some development environment settings overrides.
+  // Set some local environment settings overrides.
+
+  // Keep modules used only on local sites out of exported configuration.
+  $settings['config_exclude_modules'][] = 'devel';
 }
 
 // Redirect any internal platform domains to a preferred domain.
@@ -125,6 +128,8 @@ if ($environment = Environment::getEnvironment()) {
   }
 }
 ```
+
+Set `config_exclude_modules` only on local environments, as above, for modules such as Devel that are installed on local sites but shouldn't be anywhere else. Exported configuration then leaves them out, and importing it on other environments uninstalls them if they were installed there. Excluding them everywhere would keep them installed on any environment they reach. Configuration that depends on an excluded module isn't exported either, such as a role with one of its permissions. See the change record [Modules can be excluded from the configuration synchronization](https://www.drupal.org/node/3079028).
 
 ## CI services
 
