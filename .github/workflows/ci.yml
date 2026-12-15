@@ -128,26 +128,31 @@ jobs:
           for name in prod test dev ci testing; do
             echo "<?php \$settings['drupal_environment_included'][] = '${name}';" > "web/sites/default/settings.${name}.php"
           done
-          # A stand-in for playwright-drupal's settings file, where its installation docs put the package.
-          playwright=test/playwright/node_modules/@lullabot/playwright-drupal/settings
-          mkdir -p "${playwright}"
-          echo "<?php \$settings['drupal_environment_included'][] = 'playwright';" > "${playwright}/settings.playwright.php"
-          # A variable to set, the indicator name, and the settings files included, in order.
+          # The real playwright-drupal package, where its installation docs put it. Only its
+          # settings file is used, so skip its install scripts and its @playwright/test peer.
+          mkdir -p test/playwright
+          ddev exec --dir /var/www/html/test/playwright 'npm init -y > /dev/null && npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund @lullabot/playwright-drupal'
+          # Its settings switch the database to its base install's SQLite file, which a copy of this site's stands in for.
+          ddev exec 'mkdir -p /tmp/sqlite && cp web/sites/default/files/.sqlite /tmp/sqlite/.ht.sqlite'
+          # A variable to set, then the indicator name, the settings files included in order, and the database.
           check() {
             ddev exec --dir /var/www/html/web env "$1" php environment.php environment_indicator.indicator > environment.json
-            actual=$(jq --raw-output '[.config["environment_indicator.indicator"].name, (.settings.drupal_environment_included // [] | join(","))] | join("|")' environment.json)
+            actual=$(jq --raw-output '[.config["environment_indicator.indicator"].name, (.settings.drupal_environment_included // [] | join(",")), .database] | join("|")' environment.json)
             echo "$1: ${actual}"
-            test "${actual}" = "$2|$3"
+            test "${actual}" = "$2|$3|$4"
           }
+          site_db=sites/default/files/.sqlite
           # isCi() is TRUE in CI, so environments without their own indicator
-          # get CI, and settings.ci.php is included too.
-          check ENVIRONMENT= CI ci
-          check ENVIRONMENT=prod Production prod,ci
-          check ENVIRONMENT=test Staging test,ci
-          check ENVIRONMENT=dev Development dev,ci
-          check ENVIRONMENT=ci CI ci
-          # isTest() for a Playwright run adds playwright-drupal's settings, but not settings.testing.php.
-          check PLAYWRIGHT_SETUP=1 CI ci,playwright
+          # get CI, and settings.ci.php is included too. None are test runs, so
+          # playwright-drupal's settings leave the database alone.
+          check ENVIRONMENT= CI ci "${site_db}"
+          check ENVIRONMENT=prod Production prod,ci "${site_db}"
+          check ENVIRONMENT=test Staging test,ci "${site_db}"
+          check ENVIRONMENT=dev Development dev,ci "${site_db}"
+          check ENVIRONMENT=ci CI ci "${site_db}"
+          # A Playwright setup run (isTest()) includes playwright-drupal's settings, which boot
+          # Drupal from its SQLite file, but not settings.testing.php.
+          check PLAYWRIGHT_SETUP=1 CI ci /tmp/sqlite/.ht.sqlite
 
   lint-actions:
     name: Lint actions
