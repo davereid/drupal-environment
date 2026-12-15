@@ -128,6 +128,10 @@ jobs:
           for name in prod test dev ci testing; do
             echo "<?php \$settings['drupal_environment_included'][] = '${name}';" > "web/sites/default/settings.${name}.php"
           done
+          # A stand-in for playwright-drupal's settings file, where its installation docs put the package.
+          playwright=test/playwright/node_modules/@lullabot/playwright-drupal/settings
+          mkdir -p "${playwright}"
+          echo "<?php \$settings['drupal_environment_included'][] = 'playwright';" > "${playwright}/settings.playwright.php"
           # A variable to set, the indicator name, and the settings files included, in order.
           check() {
             ddev exec --dir /var/www/html/web env "$1" php environment.php environment_indicator.indicator > environment.json
@@ -142,8 +146,8 @@ jobs:
           check ENVIRONMENT=test Staging test,ci
           check ENVIRONMENT=dev Development dev,ci
           check ENVIRONMENT=ci CI ci
-          # isTest() for a Playwright run adds settings.testing.php.
-          check PLAYWRIGHT_SETUP=1 CI ci,testing
+          # isTest() for a Playwright run adds playwright-drupal's settings, then settings.testing.php.
+          check PLAYWRIGHT_SETUP=1 CI ci,playwright,testing
 
   lint-actions:
     name: Lint actions

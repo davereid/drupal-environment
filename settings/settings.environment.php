@@ -35,9 +35,21 @@ if (isset($app_root, $site_path)) {
         require $settings_dir . '/settings.ci.php';
     }
 
-    // PHPUnit and Playwright test runs. Not settings.test.php, which is the
-    // staging environment's file on Acquia and Pantheon.
-    if (Environment::isTest() && is_file($settings_dir . '/settings.testing.php')) {
-        require $settings_dir . '/settings.testing.php';
+    if (Environment::isTest()) {
+        // Lullabot/playwright-drupal's settings, which install its test sites
+        // on SQLite, from the folder its installation docs use.
+        // @see https://github.com/Lullabot/playwright-drupal/blob/main/docs/getting-started/installation.md
+        $playwright_settings = dirname($app_root)
+            . '/test/playwright/node_modules/@lullabot/playwright-drupal/settings/settings.playwright.php';
+        if (is_file($playwright_settings)) {
+            require $playwright_settings;
+        }
+
+        // PHPUnit and Playwright test runs, after playwright-drupal's settings
+        // so the site can override them. Not settings.test.php, which is the
+        // staging environment's file on Acquia and Pantheon.
+        if (is_file($settings_dir . '/settings.testing.php')) {
+            require $settings_dir . '/settings.testing.php';
+        }
     }
 }

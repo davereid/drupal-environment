@@ -93,7 +93,7 @@ Environment::getAvailableMemory();
 
 ### settings.php
 
-Include this package's [settings file](settings/settings.environment.php) from your site's `settings.php`:
+Include this package's [settings file](settings/settings.environment.php) from your site's `settings.php`, after the `settings.ddev.php` include if your site has one:
 
 ```php
 include \DrupalEnvironment\Environment::settingsFile();
@@ -103,6 +103,7 @@ It configures the [Environment Indicator](https://www.drupal.org/project/environ
 
 - `settings.<environment>.php` for the current environment, like `settings.prod.php` or `settings.dev.php`.
 - `settings.ci.php` when `Environment::isCi()` is `TRUE`.
+- [Playwright for Drupal](https://github.com/Lullabot/playwright-drupal)'s `settings.playwright.php` when `Environment::isTest()` is `TRUE` and the package is installed in `test/playwright`, as its installation docs suggest. Remove your own include of that file from `settings.php`. If you installed it in another folder, keep your own include instead.
 - `settings.testing.php` when `Environment::isTest()` is `TRUE`, for PHPUnit and Playwright runs. It isn't `settings.test.php`, which is the staging environment's file on Acquia and Pantheon.
 
 For other per-environment settings:
