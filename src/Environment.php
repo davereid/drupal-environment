@@ -329,9 +329,11 @@ class Environment
      *   - settings.<environment>.php, using getEnvironment(), such as
      *     settings.prod.php.
      *   - settings.ci.php, when isCi() is TRUE.
-     *   - settings.testing.php, when isTest() is TRUE.
+     * - Includes Lullabot/playwright-drupal's settings.playwright.php, when
+     *   isTest() is TRUE and the package is installed in test/playwright.
      *
-     * Include it from a site's settings.php:
+     * Include it near the end of a site's settings.php, after any database
+     * settings:
      * @code
      * include \DrupalEnvironment\Environment::settingsFile();
      * @endcode

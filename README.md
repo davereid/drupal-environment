@@ -93,7 +93,7 @@ Environment::getAvailableMemory();
 
 ### settings.php
 
-Include this package's [settings file](settings/settings.environment.php) from your site's `settings.php`, after the `settings.ddev.php` include if your site has one:
+Include this package's [settings file](settings/settings.environment.php) near the end of your site's `settings.php`, after any database settings, including the `settings.ddev.php` include if your site has one:
 
 ```php
 include \DrupalEnvironment\Environment::settingsFile();
@@ -103,8 +103,27 @@ It configures the [Environment Indicator](https://www.drupal.org/project/environ
 
 - `settings.<environment>.php` for the current environment, like `settings.prod.php` or `settings.dev.php`.
 - `settings.ci.php` when `Environment::isCi()` is `TRUE`.
-- [Playwright for Drupal](https://github.com/Lullabot/playwright-drupal)'s `settings.playwright.php` when `Environment::isTest()` is `TRUE` and the package is installed in `test/playwright`, as its installation docs suggest. Remove your own include of that file from `settings.php`. If you installed it in another folder, keep your own include instead.
-- `settings.testing.php` when `Environment::isTest()` is `TRUE`, for PHPUnit and Playwright runs. It isn't `settings.test.php`, which is the staging environment's file on Acquia and Pantheon.
+
+For PHPUnit and Playwright runs, when `Environment::isTest()` is `TRUE`, it includes [Playwright for Drupal](https://github.com/Lullabot/playwright-drupal)'s `settings.playwright.php` if the package is installed in `test/playwright`, as its installation docs suggest. Remove your own include of that file from `settings.php`, or keep it if you installed the package in another folder. Playwright for Drupal's settings switch the database to SQLite, which is why this include goes after your database settings.
+
+Playwright's test sites copy `settings.php` into their own site folder, so the files next to `settings.php` aren't found during tests. Put settings that tests need in `settings.php` itself:
+
+```php
+use DrupalEnvironment\Environment;
+
+if (Environment::isTest()) {
+  // Use the same hash salt in every test site, so things like contextual
+  // links keep working across them.
+  $settings['hash_salt'] = 'a-salt-only-used-in-automated-tests';
+
+  // Let tests schedule content in the past, so they don't have to wait.
+  $config['lightning_scheduler.settings']['allow_past_dates'] = TRUE;
+
+  // Test sites have their own folder, so name sites/default in paths to files
+  // next to settings.php.
+  $settings['container_yamls'][] = $app_root . '/sites/default/testing.services.yml';
+}
+```
 
 For other per-environment settings:
 

@@ -146,8 +146,8 @@ jobs:
           check ENVIRONMENT=test Staging test,ci
           check ENVIRONMENT=dev Development dev,ci
           check ENVIRONMENT=ci CI ci
-          # isTest() for a Playwright run adds playwright-drupal's settings, then settings.testing.php.
-          check PLAYWRIGHT_SETUP=1 CI ci,playwright,testing
+          # isTest() for a Playwright run adds playwright-drupal's settings, but not settings.testing.php.
+          check PLAYWRIGHT_SETUP=1 CI ci,playwright
 
   lint-actions:
     name: Lint actions
