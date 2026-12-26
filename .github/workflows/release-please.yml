@@ -25,7 +25,7 @@ jobs:
       pull-requests: write # Open and update the release pull request.
     steps:
       # A GitHub App token, not GITHUB_TOKEN, so release PR checks start without approval (#60).
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         if: vars.RELEASE_PLEASE_CLIENT_ID != ''
         with:
